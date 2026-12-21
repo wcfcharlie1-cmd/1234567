@@ -1,0 +1,650 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101a32">
+  <meta name="description" content="Debate Arena 辯論王：使用 CPU 本地 AI 進行有趣又有深度的辯論練習，不需要 API Key 或獨立 GPU。">
+  <title>Debate Arena｜辯論王</title>
+  <style>
+    :root{
+      --bg:#101a32;--bg2:#172543;--panel:#1d2d4c;--panel2:#243757;--line:rgba(255,255,255,.10);
+      --gold:#f6c96b;--gold2:#e4a93f;--cream:#fff8e9;--muted:#aab7ca;--green:#76c69a;--red:#f28c8c;
+      --ink:#17223a;--text:#f8f5ed;--shadow:0 18px 45px rgba(3,9,22,.24);--radius:24px;
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 78% 0%,#26395d 0,transparent 42%),linear-gradient(145deg,#101a32,#0c1428 70%);color:var(--text);font-family:Inter,"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+    button,input,textarea,select{font:inherit}
+    button{cursor:pointer}
+    button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid rgba(246,201,107,.75);outline-offset:3px}
+    .app-shell{max-width:1500px;margin:0 auto;padding:22px;display:grid;grid-template-columns:230px minmax(0,1fr);gap:22px;min-height:100vh}
+    .sidebar{position:sticky;top:22px;height:calc(100vh - 44px);min-height:650px;background:rgba(20,32,57,.88);border:1px solid var(--line);border-radius:28px;padding:22px 16px;display:flex;flex-direction:column;box-shadow:var(--shadow);backdrop-filter:blur(14px)}
+    .brand{display:flex;align-items:center;gap:11px;padding:2px 8px 26px;border-bottom:1px solid var(--line)}
+    .brand-mark{width:44px;height:44px;border-radius:15px;background:linear-gradient(145deg,#ffe09a,#e8aa46);display:grid;place-items:center;color:#28314b;box-shadow:0 5px 0 #b77e2d;flex:none}
+    .brand-mark svg{width:30px;height:30px}
+    .brand-name{font-weight:950;letter-spacing:.04em;font-size:16px;line-height:1.08}
+    .brand-name small{display:block;color:var(--gold);font-size:10px;letter-spacing:.19em;margin-top:5px}
+    .nav-label{font-size:10px;color:#72819a;letter-spacing:.18em;font-weight:900;padding:22px 12px 9px}
+    .nav-item{width:100%;border:0;background:transparent;color:#bdc8d8;text-align:left;padding:13px 14px;border-radius:15px;display:flex;align-items:center;gap:12px;font-weight:750;font-size:14px;margin:3px 0;transition:.18s}
+    .nav-item .nav-icon{width:23px;text-align:center;color:var(--gold);font-size:17px}
+    .nav-item:hover,.nav-item.active{background:#293b5d;color:#fff;transform:translateX(2px)}
+    .nav-item.active{box-shadow:inset 3px 0 0 var(--gold)}
+    .sidebar-bottom{margin-top:auto;border-top:1px solid var(--line);padding:18px 5px 0}
+    .local-note{font-size:11px;line-height:1.6;color:#8d9bb0;padding:0 8px 13px}
+    .sidebar-footer{display:flex;align-items:center;gap:10px;padding:10px 9px;border-radius:15px;background:rgba(255,255,255,.045)}
+    .profile-dot{width:34px;height:34px;border-radius:12px;background:#395170;display:grid;place-items:center;color:var(--gold);font-weight:900}
+    .profile-copy{font-size:12px;font-weight:800}.profile-copy small{display:block;color:#8c9ab0;font-size:10px;font-weight:600;margin-top:2px}
+    .main{min-width:0;padding-bottom:30px}
+    .topbar{height:58px;display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px}
+    .breadcrumb{font-size:12px;color:#8f9db3;font-weight:700;letter-spacing:.04em}.breadcrumb strong{color:#f7f1e5}
+    .top-actions{display:flex;align-items:center;gap:9px}
+    .status-pill{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:rgba(255,255,255,.045);padding:9px 12px;border-radius:999px;font-size:11px;color:#c2ccda;font-weight:800;white-space:nowrap}
+    .status-dot{width:7px;height:7px;border-radius:50%;background:#8d9bad;box-shadow:0 0 0 3px rgba(141,155,173,.14)}
+    .status-pill.ready .status-dot{background:var(--green);box-shadow:0 0 0 3px rgba(118,198,154,.14)}
+    .status-pill.loading .status-dot{background:var(--gold);animation:pulse 1s infinite}
+    .icon-button{width:40px;height:40px;border-radius:13px;border:1px solid var(--line);color:#dce4ee;background:rgba(255,255,255,.05);font-size:17px}
+    .icon-button:hover{background:#293b5d}
+    .view{display:none;animation:fadeUp .28s ease}.view.active{display:block}
+    @keyframes fadeUp{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+    @keyframes pulse{50%{opacity:.35}}
+    .hero{position:relative;overflow:hidden;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(260px,.75fr);gap:22px;padding:34px 38px;border-radius:30px;background:linear-gradient(115deg,#25395c 0%,#1d2d4b 62%,#334361 100%);border:1px solid rgba(255,255,255,.11);box-shadow:var(--shadow);min-height:280px}
+    .hero:after{content:"";position:absolute;width:310px;height:310px;border:1px solid rgba(246,201,107,.14);border-radius:50%;right:20%;top:-180px;box-shadow:0 0 0 30px rgba(246,201,107,.025),0 0 0 65px rgba(246,201,107,.02)}
+    .eyebrow{display:inline-flex;align-items:center;gap:8px;color:var(--gold);font-size:10px;letter-spacing:.2em;font-weight:950;text-transform:uppercase}
+    .eyebrow:before{content:"";width:19px;height:2px;background:var(--gold)}
+    h1,h2,h3,p{margin-top:0}
+    .hero h1{font-size:clamp(32px,4vw,52px);line-height:1.12;letter-spacing:-.045em;margin:15px 0 12px;font-weight:950;max-width:600px}
+    .hero h1 span{color:var(--gold)}
+    .hero p{color:#c3cddd;line-height:1.75;font-size:14px;max-width:580px;margin-bottom:23px}
+    .hero-actions{display:flex;gap:10px;flex-wrap:wrap}
+    .mascot-stage{position:relative;display:grid;place-items:center;min-height:195px;z-index:1}
+    .mascot-glow{position:absolute;width:185px;height:185px;border-radius:50%;background:radial-gradient(circle,rgba(246,201,107,.24),transparent 68%)}
+    .mascot-svg{width:min(230px,100%);filter:drop-shadow(0 17px 12px rgba(0,0,0,.24));position:relative;animation:float 4s ease-in-out infinite}
+    @keyframes float{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-8px) rotate(1deg)}}
+    .mascot-caption{position:absolute;bottom:0;right:5px;border:1px solid rgba(246,201,107,.25);background:#182743;padding:8px 12px;border-radius:12px;font-size:11px;color:#ffe3a2;font-weight:850;transform:rotate(-3deg)}
+    .btn{border:0;border-radius:14px;padding:12px 17px;font-weight:900;letter-spacing:.01em;transition:transform .16s,filter .16s,box-shadow .16s;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+    .btn:hover{transform:translateY(-2px);filter:brightness(1.06)}.btn:active{transform:translateY(1px)}
+    .btn-primary{color:#302642;background:linear-gradient(180deg,#ffdf95,#efb94f);box-shadow:0 5px 0 #b57c2c,0 10px 20px rgba(0,0,0,.13)}
+    .btn-secondary{color:#f3f5f8;background:#354968;border:1px solid rgba(255,255,255,.1);box-shadow:0 4px 0 #1a2945}
+    .btn-ghost{color:#e0e7ef;background:rgba(255,255,255,.06);border:1px solid var(--line)}
+    .btn-small{padding:9px 12px;border-radius:11px;font-size:12px}
+    .btn-block{width:100%}
+    .section-head{display:flex;align-items:end;justify-content:space-between;gap:14px;margin:27px 2px 13px}
+    .section-title{font-size:18px;font-weight:950;margin:0;letter-spacing:-.02em}.section-sub{font-size:11px;color:#8e9eb5;margin:5px 0 0}
+    .link-button{background:none;border:0;color:var(--gold);font-weight:850;font-size:12px;padding:7px}
+    .mode-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+    .mode-card{position:relative;overflow:hidden;background:linear-gradient(145deg,#253957,#1c2d4a);border:1px solid var(--line);border-radius:22px;padding:22px;min-height:153px;box-shadow:0 9px 22px rgba(0,0,0,.13);transition:.2s;cursor:pointer}
+    .mode-card:hover{transform:translateY(-4px);border-color:rgba(246,201,107,.4);box-shadow:0 16px 30px rgba(0,0,0,.2)}
+    .mode-card:after{content:"";position:absolute;width:145px;height:145px;border:1px solid rgba(255,255,255,.08);border-radius:50%;right:-35px;top:-35px;box-shadow:0 0 0 17px rgba(255,255,255,.025),0 0 0 37px rgba(255,255,255,.02)}
+    .mode-icon{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:rgba(246,201,107,.14);color:var(--gold);font-size:23px;margin-bottom:15px}
+    .mode-card h3{font-size:16px;margin:0 0 7px;font-weight:950}.mode-card p{font-size:12px;color:#aebbd0;line-height:1.6;margin:0;max-width:330px}.mode-arrow{position:absolute;right:20px;bottom:19px;color:var(--gold);font-size:20px;z-index:1}
+    .dashboard-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(270px,.65fr);gap:16px;margin-top:22px}
+    .panel{background:rgba(27,43,70,.82);border:1px solid var(--line);border-radius:22px;padding:20px;box-shadow:0 10px 28px rgba(0,0,0,.12)}
+    .panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.panel-head h3{margin:0;font-size:15px;font-weight:950}.muted{color:#95a4ba}
+    .topic-list{display:grid;gap:8px}
+    .topic-row{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:14px;background:rgba(255,255,255,.045);border:1px solid transparent;transition:.16s;cursor:pointer}
+    .topic-row:hover{border-color:rgba(246,201,107,.35);background:rgba(255,255,255,.075);transform:translateX(2px)}
+    .topic-tag{font-size:9px;font-weight:950;letter-spacing:.04em;color:#1e2a42;background:#b8d8ce;border-radius:7px;padding:5px 7px;white-space:nowrap}.topic-tag.fun{background:#ffd88b}.topic-tag.tech{background:#a9c9e7}.topic-tag.soc{background:#d7b7e8}.topic-tag.science{background:#b4d8a4}.topic-tag.philo{background:#eab6aa}
+    .topic-name{font-size:12px;font-weight:800;color:#e8edf4;flex:1}.topic-level{font-size:10px;color:#8292aa;white-space:nowrap}
+    .stats-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
+    .stat-box{background:rgba(255,255,255,.045);border-radius:15px;padding:13px}.stat-value{font-size:25px;font-weight:950;color:var(--gold);line-height:1}.stat-label{font-size:10px;color:#9cabc0;margin-top:7px;font-weight:750}
+    .tip-card{margin-top:12px;background:linear-gradient(120deg,rgba(246,201,107,.13),rgba(246,201,107,.045));border:1px solid rgba(246,201,107,.18);border-radius:15px;padding:13px;color:#e5d7b7;font-size:11px;line-height:1.65}
+    .tip-card strong{color:#ffda8c}
+    .view-title-row{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;margin:8px 0 22px}.view-title-row h1{font-size:30px;margin:0 0 8px;letter-spacing:-.04em}.view-title-row p{color:#9eacc0;font-size:13px;margin:0;line-height:1.6}
+    .back-button{border:1px solid var(--line);background:rgba(255,255,255,.06);color:#d5deea;border-radius:12px;padding:10px 13px;font-size:12px;font-weight:850}
+    .setup-layout{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(280px,.75fr);gap:16px}
+    .setup-section{margin-bottom:17px}.setup-section:last-child{margin-bottom:0}.setup-label{font-size:12px;font-weight:950;margin-bottom:10px;display:flex;align-items:center;gap:8px}.step-number{width:22px;height:22px;border-radius:8px;background:var(--gold);color:#27334a;display:grid;place-items:center;font-size:11px}
+    .category-chips{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:11px}.chip{border:1px solid var(--line);color:#bbc7d7;background:rgba(255,255,255,.045);border-radius:999px;padding:7px 11px;font-size:10px;font-weight:850}.chip.active{background:var(--gold);border-color:var(--gold);color:#29334a}
+    .setup-topic-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:250px;overflow:auto;padding-right:3px}
+    .topic-choice{border:1px solid var(--line);background:rgba(255,255,255,.04);border-radius:13px;padding:11px 12px;text-align:left;color:#e4eaf2;font-size:11px;font-weight:800;line-height:1.5;min-height:58px}.topic-choice:hover,.topic-choice.selected{border-color:var(--gold);background:rgba(246,201,107,.10)}
+    .topic-input-row{display:flex;gap:8px;margin-top:10px}.field{width:100%;min-width:0;background:#14233e;border:1px solid rgba(255,255,255,.13);border-radius:12px;color:#f5f4ef;padding:11px 13px;font-size:12px}.field::placeholder{color:#71819a}.field option{background:#192846}
+    .side-choice-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}.side-choice{border:1px solid var(--line);background:rgba(255,255,255,.045);color:#e8edf5;padding:13px;border-radius:14px;text-align:left}.side-choice.active{border-color:var(--gold);background:rgba(246,201,107,.11);box-shadow:inset 0 0 0 1px rgba(246,201,107,.16)}.side-choice strong{display:block;font-size:13px;margin-bottom:4px}.side-choice small{color:#98a8bd;font-size:10px}
+    .opponent-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+    .opponent-card{border:1px solid var(--line);background:rgba(255,255,255,.045);border-radius:15px;padding:12px;text-align:left;color:#e9edf3;transition:.16s;min-height:111px}.opponent-card:hover{transform:translateY(-2px)}.opponent-card.active{border-color:var(--gold);background:rgba(246,201,107,.10)}
+    .opponent-top{display:flex;gap:9px;align-items:center;margin-bottom:9px}.avatar{width:34px;height:34px;border-radius:12px;display:grid;place-items:center;font-weight:950;color:#1b2842;font-size:13px;flex:none}.opponent-name{font-size:11px;font-weight:950}.opponent-sub{font-size:9px;color:#9aa9bd;margin-top:3px}.opponent-desc{font-size:10px;line-height:1.5;color:#b1bfd0}
+    .settings-stack{display:grid;gap:14px}.setting-row{display:flex;align-items:center;justify-content:space-between;gap:12px}.setting-row label{font-size:12px;font-weight:850}.setting-row small{display:block;color:#93a3b9;font-size:10px;margin-top:4px}.toggle{appearance:none;width:42px;height:24px;border-radius:99px;background:#4a5870;position:relative;cursor:pointer;transition:.2s;flex:none}.toggle:checked{background:#56a87e}.toggle:before{content:"";position:absolute;width:18px;height:18px;left:3px;top:3px;border-radius:50%;background:#fff;transition:.2s}.toggle:checked:before{transform:translateX(18px)}
+    .setup-footer{display:flex;justify-content:flex-end;margin-top:17px}
+    .arena-top{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#1c2d4b;border:1px solid var(--line);border-radius:18px;padding:13px 16px;margin-bottom:14px}.arena-topic{font-size:14px;font-weight:950}.arena-meta{color:#95a5ba;font-size:10px;margin-top:4px}.arena-top-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+    .arena-layout{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:15px;align-items:start}.chat-panel{background:rgba(26,42,69,.83);border:1px solid var(--line);border-radius:20px;overflow:hidden;min-height:620px;display:flex;flex-direction:column}.chat-head{padding:14px 17px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}.chat-head strong{font-size:12px}.chat-head small{font-size:10px;color:#91a1b8}.chat-log{padding:20px;display:flex;flex-direction:column;gap:14px;min-height:430px;max-height:calc(100vh - 380px);overflow:auto;scroll-behavior:smooth}
+    .message{max-width:82%;display:flex;gap:9px;align-items:flex-start}.message.user{align-self:flex-end;flex-direction:row-reverse}.message.ai{align-self:flex-start}.bubble-avatar{width:31px;height:31px;border-radius:11px;display:grid;place-items:center;flex:none;font-size:10px;font-weight:950;color:#1c2b45;background:#f5cb76}.message.user .bubble-avatar{background:#a9d8c0}.bubble-wrap{min-width:0}.bubble-name{font-size:9px;color:#94a4ba;font-weight:850;margin:0 0 5px 3px}.message.user .bubble-name{text-align:right;margin-right:3px}.bubble{background:#2b405f;border:1px solid rgba(255,255,255,.07);padding:12px 14px;border-radius:5px 16px 16px 16px;color:#edf1f5;font-size:12px;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere}.message.user .bubble{background:#d9eadf;color:#213b34;border-color:transparent;border-radius:16px 5px 16px 16px}.bubble-time{font-size:9px;color:#74849d;margin:5px 3px 0}.typing-dots{display:flex;gap:4px;padding:4px 2px}.typing-dots i{width:6px;height:6px;background:#f4cd7c;border-radius:50%;animation:dot 1s infinite}.typing-dots i:nth-child(2){animation-delay:.15s}.typing-dots i:nth-child(3){animation-delay:.3s}@keyframes dot{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-5px);opacity:1}}
+    .chat-compose{padding:13px 15px;border-top:1px solid var(--line);background:rgba(14,24,43,.3)}.compose-tools{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}.compose-hint{font-size:9px;color:#8292a9}.compose-row{display:flex;gap:9px;align-items:flex-end}.compose-row textarea{resize:vertical;min-height:48px;max-height:130px;line-height:1.5}.send-button{height:47px;min-width:49px;border-radius:14px}
+    .arena-side{display:grid;gap:13px}.opponent-profile{background:linear-gradient(145deg,#2a3e60,#1b2c49);border:1px solid var(--line);border-radius:20px;padding:17px;text-align:center}.profile-avatar-large{width:76px;height:76px;margin:0 auto 11px;border-radius:24px;display:grid;place-items:center;font-size:29px;font-weight:950;color:#23324c;box-shadow:0 6px 0 rgba(0,0,0,.16)}.opponent-profile h3{font-size:15px;margin:0 0 5px}.opponent-profile p{font-size:10px;color:#aab8ca;line-height:1.6;margin:0 0 12px}.level-badge{display:inline-block;border-radius:99px;padding:6px 10px;background:rgba(246,201,107,.14);color:#ffdc98;font-size:9px;font-weight:900}
+    .side-info{background:#1b2b48;border:1px solid var(--line);border-radius:17px;padding:15px}.side-info h4{font-size:11px;margin:0 0 11px}.side-line{display:flex;justify-content:space-between;gap:8px;font-size:10px;color:#9eacc0;margin:9px 0}.side-line strong{color:#e8edf4}.coach-mini{background:rgba(246,201,107,.09);border:1px solid rgba(246,201,107,.2);border-radius:17px;padding:14px}.coach-mini h4{font-size:11px;color:#ffdb96;margin:0 0 7px}.coach-mini p{font-size:10px;color:#bdc7d4;line-height:1.55;margin:0 0 10px}
+    .model-warning{background:rgba(246,201,107,.08);border:1px solid rgba(246,201,107,.19);color:#dcc99e;border-radius:13px;padding:10px 12px;font-size:10px;line-height:1.6;margin-bottom:13px}
+    .results-hero{background:linear-gradient(115deg,#293c5e,#1d2d4b);border:1px solid var(--line);border-radius:24px;padding:26px;display:flex;align-items:center;justify-content:space-between;gap:20px;overflow:hidden;position:relative}.results-hero:after{content:"";position:absolute;width:190px;height:190px;border:1px solid rgba(246,201,107,.18);border-radius:50%;right:23%;top:-120px;box-shadow:0 0 0 25px rgba(246,201,107,.025)}.results-kicker{font-size:10px;color:var(--gold);font-weight:950;letter-spacing:.18em}.results-hero h1{font-size:32px;margin:9px 0 6px}.results-hero p{font-size:12px;color:#bac6d6;margin:0;line-height:1.6}.result-medal{width:92px;height:92px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#ffdf94,#d99a35);color:#2c3550;font-size:36px;font-weight:950;box-shadow:0 8px 0 #9c6c2d;flex:none;z-index:1}
+    .score-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:13px;margin-top:15px}.score-card{background:#1d2d4b;border:1px solid var(--line);border-radius:19px;padding:17px}.score-card h3{font-size:12px;color:#bdc9d9;margin:0 0 10px}.score-number{font-size:33px;font-weight:950;color:var(--gold)}.score-number small{font-size:11px;color:#8d9db2;font-weight:700}.score-track{height:7px;background:#33435f;border-radius:99px;overflow:hidden;margin:10px 0}.score-track span{height:100%;display:block;background:linear-gradient(90deg,#e4a93f,#ffe19a);border-radius:99px}.score-caption{font-size:10px;color:#92a1b6}
+    .analysis-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-top:15px}.analysis-card{background:#1b2b48;border:1px solid var(--line);border-radius:18px;padding:17px}.analysis-card h3{font-size:12px;margin:0 0 10px;color:#f3d28d}.analysis-card p{font-size:11px;color:#c0cad8;line-height:1.75;margin:0;white-space:pre-wrap}.metric-row{display:grid;grid-template-columns:86px 1fr 28px;gap:8px;align-items:center;margin:10px 0;font-size:10px;color:#aebacd}.metric-row .bar{height:6px;border-radius:99px;background:#34445f;overflow:hidden}.metric-row .bar span{display:block;height:100%;background:#eab85a;border-radius:99px}.metric-row b{font-size:10px;color:#f1e5c9;text-align:right}
+    .history-list{display:grid;gap:9px}.history-item{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:13px 14px;background:rgba(255,255,255,.045);border:1px solid var(--line);border-radius:14px}.history-item strong{display:block;font-size:12px;margin-bottom:4px}.history-item small{font-size:10px;color:#92a1b6}.history-result{font-weight:950;font-size:11px;white-space:nowrap}.win{color:var(--green)}.loss{color:var(--red)}.draw{color:var(--gold)}
+    .empty-state{padding:28px;text-align:center;color:#8d9cb1;font-size:12px;border:1px dashed rgba(255,255,255,.15);border-radius:16px}
+    .modal-backdrop{position:fixed;inset:0;background:rgba(3,8,19,.72);backdrop-filter:blur(7px);z-index:20;display:none;align-items:center;justify-content:center;padding:20px}.modal-backdrop.open{display:flex}.modal{width:min(560px,100%);max-height:min(85vh,780px);overflow:auto;background:#1b2d4b;border:1px solid rgba(255,255,255,.14);border-radius:23px;padding:22px;box-shadow:0 25px 80px rgba(0,0,0,.45);animation:fadeUp .2s ease}.modal-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:15px}.modal-head h3{font-size:17px;margin:0}.close-modal{border:0;background:rgba(255,255,255,.07);color:#e3e9f1;border-radius:10px;width:32px;height:32px;font-size:17px}.modal p{font-size:12px;line-height:1.7;color:#bdc8d8}.progress-wrap{height:9px;border-radius:99px;background:#33435e;overflow:hidden;margin:14px 0 8px}.progress-bar{height:100%;width:0;background:linear-gradient(90deg,#dca144,#ffe3a0);border-radius:99px;transition:width .2s}.progress-text{font-size:10px;color:#9fadc0}.modal-actions{display:flex;gap:9px;justify-content:flex-end;flex-wrap:wrap;margin-top:18px}.coach-response{background:#263b5b;border-radius:15px;padding:14px;font-size:12px;line-height:1.8;color:#f1f1e9;white-space:pre-wrap}
+    .toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:40;padding:12px 17px;border-radius:13px;background:#f5d18a;color:#26314a;font-size:12px;font-weight:900;box-shadow:0 10px 30px rgba(0,0,0,.3);transition:.25s;max-width:calc(100vw - 30px);text-align:center}.toast.show{opacity:1;transform:translate(-50%,0)}
+    .footer-note{text-align:center;color:#6f809a;font-size:9px;padding:20px 8px 0;line-height:1.7}
+    @media(max-width:1100px){.app-shell{grid-template-columns:190px minmax(0,1fr);padding:15px;gap:15px}.hero{padding:27px}.arena-layout{grid-template-columns:minmax(0,1fr) 220px}}
+    @media(max-width:850px){.app-shell{display:block;padding:12px}.sidebar{position:static;height:auto;min-height:0;padding:12px;border-radius:18px;margin-bottom:14px}.brand{padding:1px 6px 10px;border:0}.sidebar .nav-label,.sidebar-bottom{display:none}.sidebar nav{display:flex;gap:5px;overflow-x:auto;padding-top:8px}.nav-item{width:auto;white-space:nowrap;padding:9px 11px;margin:0;font-size:11px}.nav-item .nav-icon{font-size:14px;width:auto}.topbar{height:42px;margin-bottom:12px}.hero{grid-template-columns:1fr minmax(130px,.5fr);padding:23px;min-height:235px}.mascot-svg{max-width:165px}.dashboard-grid{grid-template-columns:1fr}.setup-layout{grid-template-columns:1fr}.arena-layout{grid-template-columns:1fr}.arena-side{grid-template-columns:repeat(2,minmax(0,1fr))}.opponent-profile{grid-row:span 2}.chat-log{max-height:520px}}
+    @media(max-width:560px){.app-shell{padding:8px}.hero{grid-template-columns:1fr;padding:21px;min-height:unset}.mascot-stage{min-height:125px}.mascot-svg{width:145px}.mascot-caption{right:10%;bottom:0}.hero h1{font-size:34px}.mode-grid{grid-template-columns:1fr}.mode-card{min-height:130px}.section-head{margin-top:22px}.setup-topic-list{grid-template-columns:1fr}.opponent-grid{grid-template-columns:1fr 1fr}.arena-top{align-items:flex-start;flex-direction:column}.arena-top-right{justify-content:flex-start}.arena-side{grid-template-columns:1fr 1fr}.chat-panel{min-height:560px}.chat-log{padding:13px;min-height:365px}.message{max-width:94%}.score-grid,.analysis-grid{grid-template-columns:1fr}.results-hero{padding:20px}.results-hero h1{font-size:26px}.result-medal{width:70px;height:70px;font-size:28px}.view-title-row{flex-direction:column}.top-actions .status-pill{font-size:0;padding:9px}.status-pill .status-dot{width:8px;height:8px}.top-actions .btn{padding:9px 11px;font-size:10px}}
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 40 40" fill="none"><path d="M8 10h24v17H20l-7 6v-6H8V10Z" fill="#25334E"/><path d="M13 16h14M13 21h9" stroke="#FFE6AE" stroke-width="2.3" stroke-linecap="round"/></svg>
+      </div>
+      <div class="brand-name">DEBATE ARENA<small>辯 論 王</small></div>
+    </div>
+    <div class="nav-label">PLAY</div>
+    <nav>
+      <button class="nav-item active" data-nav="lobby"><span class="nav-icon">⌂</span>遊戲大廳</button>
+      <button class="nav-item" data-nav="setup"><span class="nav-icon">⚔</span>自由練習</button>
+      <button class="nav-item" data-nav="history"><span class="nav-icon">▤</span>對戰紀錄</button>
+    </nav>
+    <div class="nav-label">MORE</div>
+    <nav>
+      <button class="nav-item" data-action="open-guide"><span class="nav-icon">?</span>遊戲說明</button>
+      <button class="nav-item" data-action="open-settings"><span class="nav-icon">⚙</span>AI 與設定</button>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="local-note">CPU 本地 AI：使用 WebAssembly 在瀏覽器內以 CPU 推論，不需要獨立 GPU 或 API Key。第一次載入需要下載模型。</div>
+      <div class="sidebar-footer"><div class="profile-dot">辯</div><div class="profile-copy">練習中的辯士<small>本機玩家資料</small></div></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="breadcrumb">DEBATE ARENA　/　<strong id="breadcrumb-current">遊戲大廳</strong></div>
+      <div class="top-actions">
+        <div class="status-pill" id="model-status"><span class="status-dot"></span><span id="model-status-text">簡易模式待命</span></div>
+        <button class="btn btn-primary btn-small" id="top-load-model">啟用 CPU 本地 AI</button>
+        <button class="icon-button" data-action="open-settings" aria-label="設定">⚙</button>
+      </div>
+    </header>
+
+    <section class="view active" id="view-lobby">
+      <div class="hero">
+        <div>
+          <div class="eyebrow">THINK · ARGUE · LEVEL UP</div>
+          <h1>準備好為你的<br><span>觀點而戰</span>了嗎？</h1>
+          <p>把想法變成論點，把反駁變成進步。挑一個題目、選一位對手，來場有趣又認真的思辨對決。</p>
+          <div class="hero-actions">
+            <button class="btn btn-primary" id="hero-free">開始自由練習　→</button>
+            <button class="btn btn-secondary" id="hero-challenge">挑戰 AI 辯手</button>
+          </div>
+        </div>
+        <div class="mascot-stage">
+          <div class="mascot-glow"></div>
+          <svg class="mascot-svg" viewBox="0 0 260 230" role="img" aria-label="辯小鴞吉祥物">
+            <ellipse cx="132" cy="207" rx="70" ry="10" fill="#0b1426" opacity=".35"/>
+            <path d="M55 91 43 39l51 25M205 91l12-52-50 27" fill="#e9b85e" stroke="#9a713c" stroke-width="5" stroke-linejoin="round"/>
+            <path d="M58 88c0-44 32-72 73-72s72 28 72 72v61c0 39-31 67-72 67s-73-28-73-67V88Z" fill="#e8b45a" stroke="#a7793a" stroke-width="5"/>
+            <path d="M69 110c5-25 28-43 58-43s52 18 63 43v45c0 29-26 49-63 49s-58-20-58-49v-45Z" fill="#fff1d5"/>
+            <ellipse cx="101" cy="111" rx="21" ry="24" fill="#fff"/><ellipse cx="161" cy="111" rx="21" ry="24" fill="#fff"/>
+            <circle cx="105" cy="114" r="9" fill="#25344e"/><circle cx="157" cy="114" r="9" fill="#25344e"/><circle cx="108" cy="110" r="3" fill="#fff"/><circle cx="160" cy="110" r="3" fill="#fff"/>
+            <path d="m119 135 14 13 14-13-14-9-14 9Z" fill="#dc8745" stroke="#a95d30" stroke-width="2"/>
+            <path d="M116 163c10 10 22 10 33 0" stroke="#8c5a3c" stroke-width="4" stroke-linecap="round" fill="none"/>
+            <path d="M76 178c-16 1-25 10-27 21 13 2 27-3 35-13M187 178c16 1 25 10 27 21-13 2-27-3-35-13" fill="#d69a49" stroke="#a7793a" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M94 74c18-13 55-13 75 0" stroke="#fff0c8" stroke-width="5" stroke-linecap="round" opacity=".7"/>
+            <path d="M92 37h80v16H92z" fill="#283a5b"/><path d="M105 27h54v13h-54z" fill="#f3cd7c" stroke="#a7793a" stroke-width="3"/>
+            <path d="M130 24c-13-10-7-20 0-20s13 10 0 20Z" fill="#f3cd7c"/>
+            <path d="M85 190c29 13 63 13 92 0" stroke="#d08b45" stroke-width="5" stroke-linecap="round"/>
+          </svg>
+          <div class="mascot-caption">我是辯小鴞，請多指教！</div>
+        </div>
+      </div>
+
+      <div class="section-head"><div><h2 class="section-title">選擇你的戰場</h2><p class="section-sub">今天想用哪種方式磨練思辨力？</p></div></div>
+      <div class="mode-grid">
+        <article class="mode-card" id="mode-free" tabindex="0" role="button" aria-label="自由練習">
+          <div class="mode-icon">⚖</div><h3>自由練習</h3><p>自己選辯題、立場與對手，按照自己的節奏進行攻防。</p><div class="mode-arrow">↗</div>
+        </article>
+        <article class="mode-card" id="mode-challenge" tabindex="0" role="button" aria-label="角色挑戰">
+          <div class="mode-icon">♜</div><h3>角色挑戰</h3><p>面對不同性格的 AI 辯手，看看你的論點能撐到第幾回合。</p><div class="mode-arrow">↗</div>
+        </article>
+      </div>
+
+      <div class="dashboard-grid">
+        <section class="panel">
+          <div class="panel-head"><div><h3>今日靈感題庫</h3><div class="section-sub">挑一題，讓腦袋熱機一下</div></div><button class="link-button" id="refresh-topics">換一批 ↻</button></div>
+          <div class="topic-list" id="lobby-topic-list"></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:13px">
+            <button class="btn btn-ghost btn-small" id="search-inspiration">到網路找新議題 ↗</button>
+            <button class="btn btn-ghost btn-small" id="open-topic-setup">自訂辯題＋</button>
+          </div>
+        </section>
+        <aside class="panel">
+          <div class="panel-head"><h3>你的辯論履歷</h3><span style="color:var(--gold);font-size:10px;font-weight:900">LOCAL PROFILE</span></div>
+          <div class="stats-grid">
+            <div class="stat-box"><div class="stat-value" id="stat-played">0</div><div class="stat-label">累積場次</div></div>
+            <div class="stat-box"><div class="stat-value" id="stat-wins">0</div><div class="stat-label">獲勝場次</div></div>
+            <div class="stat-box"><div class="stat-value" id="stat-winrate">—</div><div class="stat-label">勝率</div></div>
+            <div class="stat-box"><div class="stat-value" id="stat-streak">0</div><div class="stat-label">連勝紀錄</div></div>
+          </div>
+          <div class="tip-card"><strong>辯小鴞小提醒</strong><br>有力的論點不只要說明「我為什麼這樣想」，還要回答「有什麼理由能讓別人也相信？」</div>
+        </aside>
+      </div>
+      <div class="footer-note">DEBATE ARENA · 讓每個觀點都有被好好討論的機會</div>
+    </section>
+
+    <section class="view" id="view-setup">
+      <div class="view-title-row"><div><div class="eyebrow">MATCH SETUP</div><h1>打造你的辯論賽</h1><p>選好題目、站好立場，再挑一位能激發你思考的對手。</p></div><button class="back-button" data-nav="lobby">← 返回大廳</button></div>
+      <div class="setup-layout">
+        <div>
+          <section class="panel setup-section">
+            <div class="setup-label"><span class="step-number">1</span>選擇辯題</div>
+            <div class="category-chips" id="setup-categories"></div>
+            <div class="setup-topic-list" id="setup-topic-list"></div>
+            <div class="topic-input-row"><input id="custom-topic" class="field" maxlength="90" placeholder="也可以輸入自己的辯題，例如：學校應不應該取消制服？"><button class="btn btn-secondary btn-small" id="use-custom-topic">使用此題</button></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:9px"><button class="link-button" id="setup-search">網路搜尋議題 ↗</button><button class="link-button" id="setup-paste-source">貼上文章摘要，整理成辯題</button></div>
+          </section>
+          <section class="panel setup-section">
+            <div class="setup-label"><span class="step-number">2</span>選擇你的立場</div>
+            <div class="side-choice-grid">
+              <button class="side-choice active" data-side="正方"><strong>正方 PRO</strong><small>支持辯題中的主張</small></button>
+              <button class="side-choice" data-side="反方"><strong>反方 CON</strong><small>反對辯題中的主張</small></button>
+            </div>
+          </section>
+          <section class="panel setup-section">
+            <div class="setup-label"><span class="step-number">3</span>挑選 AI 對手</div>
+            <div class="opponent-grid" id="setup-opponents"></div>
+          </section>
+        </div>
+        <aside>
+          <section class="panel">
+            <div class="setup-label"><span class="step-number">4</span>比賽設定</div>
+            <div class="settings-stack">
+              <div><div class="setting-row"><div><label for="difficulty">對手難度</label><small>難度會影響 AI 的攻防強度</small></div><select class="field" id="difficulty" style="width:130px"><option value="easy">新手</option><option value="normal" selected>標準</option><option value="hard">高手</option></select></div></div>
+              <div class="setting-row"><div><label for="coach-toggle">啟用 AI 教練</label><small>辯論中可隨時請求提示</small></div><input class="toggle" type="checkbox" id="coach-toggle" checked></div>
+              <div class="setting-row"><div><label for="strict-toggle">嚴謹模式</label><small>更重視證據與定義</small></div><input class="toggle" type="checkbox" id="strict-toggle"></div>
+            </div>
+            <div class="tip-card" style="margin-top:18px"><strong>本地 AI 提醒</strong><br>未載入模型時仍可用規則引擎練習；啟用 CPU 本地 AI 後，回應會由你的瀏覽器模型生成。</div>
+            <div class="setup-footer"><button class="btn btn-primary btn-block" id="start-match">進入辯論舞台　→</button></div>
+          </section>
+        </aside>
+      </div>
+    </section>
+
+    <section class="view" id="view-arena">
+      <div class="arena-top">
+        <div><div class="arena-topic" id="arena-topic">辯題載入中</div><div class="arena-meta" id="arena-meta">自由練習 · 第 1 回合</div></div>
+        <div class="arena-top-right"><span class="status-pill" id="arena-engine-badge"><span class="status-dot"></span><span>簡易規則模式</span></span><button class="btn btn-ghost btn-small" id="end-match">結束辯論</button></div>
+      </div>
+      <div class="model-warning" id="arena-model-warning">目前使用簡易規則引擎：可以依照論點類型提出預設反擊，但不具備完整語意理解。載入 CPU 本地 AI 後，將由小型語言模型理解上下文並生成回應。</div>
+      <div class="arena-layout">
+        <section class="chat-panel">
+          <div class="chat-head"><div><strong>即時攻防紀錄</strong><br><small>提出理由、回應質疑，也別忘了傾聽對方</small></div><small id="round-counter">ROUND 01</small></div>
+          <div class="chat-log" id="chat-log" aria-live="polite"></div>
+          <div class="chat-compose">
+            <div class="compose-tools"><span class="compose-hint">Enter 送出 · Shift + Enter 換行</span><button class="link-button" id="coach-button">向教練求救？</button></div>
+            <div class="compose-row"><textarea id="user-input" class="field" rows="2" maxlength="1200" placeholder="輸入你的立論或反駁……"></textarea><button class="btn btn-primary send-button" id="send-message" aria-label="送出發言">➤</button></div>
+          </div>
+        </section>
+        <aside class="arena-side">
+          <section class="opponent-profile"><div class="profile-avatar-large" id="arena-avatar">邏</div><h3 id="arena-opponent-name">邏輯偵探</h3><p id="arena-opponent-desc">專門追蹤論點中的矛盾。</p><span class="level-badge" id="arena-difficulty">標準難度</span></section>
+          <section class="side-info"><h4>本場設定</h4><div class="side-line"><span>你的立場</span><strong id="arena-user-side">正方</strong></div><div class="side-line"><span>對手立場</span><strong id="arena-ai-side">反方</strong></div><div class="side-line"><span>目前回合</span><strong id="arena-round-side">01</strong></div></section>
+          <section class="coach-mini"><h4>辯小鴞教練室</h4><p>卡住了嗎？教練會看過目前的攻防紀錄，再給你一個思考方向。</p><button class="btn btn-secondary btn-small btn-block" id="coach-button-side">取得一個提示</button></section>
+        </aside>
+      </div>
+    </section>
+
+    <section class="view" id="view-results">
+      <div class="view-title-row"><div><div class="eyebrow">MATCH REPORT</div><h1>賽後裁判報告</h1><p>勝負是一時的，知道下一步怎麼進步才是重點。</p></div><button class="back-button" data-nav="lobby">⌂ 回到大廳</button></div>
+      <div class="results-hero"><div><div class="results-kicker" id="result-kicker">FINAL VERDICT</div><h1 id="result-title">比賽結束</h1><p id="result-subtitle">裁判正在整理本場攻防紀錄。</p></div><div class="result-medal" id="result-medal">✦</div></div>
+      <div class="score-grid">
+        <div class="score-card"><h3>你的總分</h3><div class="score-number" id="user-total-score">—<small> / 100</small></div><div class="score-track"><span id="user-total-bar" style="width:0%"></span></div><div class="score-caption" id="user-score-caption">辯士 A</div></div>
+        <div class="score-card"><h3>AI 對手總分</h3><div class="score-number" id="ai-total-score">—<small> / 100</small></div><div class="score-track"><span id="ai-total-bar" style="width:0%"></span></div><div class="score-caption" id="ai-score-caption">辯士 B</div></div>
+      </div>
+      <div class="analysis-grid">
+        <section class="analysis-card"><h3>能力評分比較</h3><div id="score-metrics"></div></section>
+        <section class="analysis-card"><h3>裁判總評</h3><p id="judge-summary">—</p></section>
+        <section class="analysis-card"><h3>精彩攻防</h3><p id="judge-highlight">—</p></section>
+        <section class="analysis-card"><h3>值得改善的地方</h3><p id="judge-improvement">—</p></section>
+      </div>
+      <div style="display:flex;gap:9px;justify-content:flex-end;flex-wrap:wrap;margin-top:17px"><button class="btn btn-ghost" id="review-again">查看本場對話</button><button class="btn btn-primary" id="play-again">再來一場　→</button></div>
+      <div class="footer-note" id="judge-mode-note">評分依據本場對話內容產生，請將其視為練習回饋，而非正式競賽裁決。</div>
+    </section>
+
+    <section class="view" id="view-history">
+      <div class="view-title-row"><div><div class="eyebrow">YOUR RECORD</div><h1>對戰紀錄</h1><p>回顧曾經提出的觀點，看看自己的思辨歷程。</p></div><button class="back-button" data-nav="lobby">← 返回大廳</button></div>
+      <section class="panel"><div class="panel-head"><h3>最近的比賽</h3><button class="link-button" id="clear-history">清除紀錄</button></div><div class="history-list" id="history-list"></div></section>
+    </section>
+
+  </main>
+</div>
+
+<div class="modal-backdrop" id="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+  <div class="modal">
+    <div class="modal-head"><h3 id="modal-title">設定</h3><button class="close-modal" id="close-modal" aria-label="關閉">×</button></div>
+    <div id="modal-content"></div>
+    <div class="modal-actions" id="modal-actions"></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script type="module">
+  const $ = (id) => document.getElementById(id);
+  const STORAGE_KEY = 'debateArena.local.v3';
+  // CPU 模式：Transformers.js + ONNX Runtime WebAssembly。明確指定 wasm，不使用 WebGPU。
+  const CPU_MODEL_ID = 'onnx-community/Qwen2.5-0.5B-Instruct';
+  const CPU_MODEL_NAME = 'Qwen2.5 0.5B Instruct（4-bit CPU）';
+  const CATEGORIES = ['全部','科技與 AI','社會與政治','科學與環境','生活與娛樂','哲學與倫理','生活趣味'];
+  const TOPICS = [
+    {category:'科技與 AI',tag:'tech',level:'中等',title:'學校應不應該允許學生使用生成式 AI 完成作業？'},
+    {category:'科技與 AI',tag:'tech',level:'進階',title:'人工智慧創作的作品應該享有著作權嗎？'},
+    {category:'科技與 AI',tag:'tech',level:'中等',title:'人臉辨識技術是否應該用於公共場所？'},
+    {category:'科技與 AI',tag:'tech',level:'入門',title:'社群平台應不應該限制青少年每日使用時間？'},
+    {category:'科技與 AI',tag:'tech',level:'進階',title:'自動駕駛事故的主要責任應由車廠承擔嗎？'},
+    {category:'社會與政治',tag:'soc',level:'中等',title:'高中生是否應該參與地方公共政策討論？'},
+    {category:'社會與政治',tag:'soc',level:'進階',title:'大眾運輸是否應該全面採取低票價政策？'},
+    {category:'社會與政治',tag:'soc',level:'中等',title:'學校應不應該取消制服制度？'},
+    {category:'社會與政治',tag:'soc',level:'進階',title:'社群媒體平台應為使用者散布的錯誤資訊負責嗎？'},
+    {category:'科學與環境',tag:'science',level:'中等',title:'核能是否應該成為能源轉型的重要選項？'},
+    {category:'科學與環境',tag:'science',level:'入門',title:'城市應不應該優先增加綠地而不是停車空間？'},
+    {category:'科學與環境',tag:'science',level:'進階',title:'個人減塑行動對環境保護是否具有足夠影響力？'},
+    {category:'科學與環境',tag:'science',level:'中等',title:'動物園是否仍有存在的必要？'},
+    {category:'生活與娛樂',tag:'fun',level:'入門',title:'電子遊戲可以成為正式的學習工具嗎？'},
+    {category:'生活與娛樂',tag:'fun',level:'中等',title:'電影應不應該優先追求藝術性而非票房？'},
+    {category:'生活與娛樂',tag:'fun',level:'中等',title:'遠距工作是否比進辦公室更有效率？'},
+    {category:'生活與娛樂',tag:'fun',level:'入門',title:'紙本書是否比電子書更值得推廣？'},
+    {category:'哲學與倫理',tag:'philo',level:'進階',title:'為了多數人的利益，是否可以犧牲少數人的權益？'},
+    {category:'哲學與倫理',tag:'philo',level:'中等',title:'善意的謊言是否可以被接受？'},
+    {category:'哲學與倫理',tag:'philo',level:'進階',title:'一個人的選擇究竟有多大程度受到環境影響？'},
+    {category:'哲學與倫理',tag:'philo',level:'中等',title:'結果良好的行為是否就代表它在道德上正確？'},
+    {category:'生活趣味',tag:'fun',level:'入門',title:'披薩上到底應不應該加鳳梨？'},
+    {category:'生活趣味',tag:'fun',level:'入門',title:'早餐應該先喝豆漿還是先吃蛋餅？'},
+    {category:'生活趣味',tag:'fun',level:'入門',title:'珍珠奶茶的珍珠應該先吸還是最後再吃？'},
+    {category:'生活趣味',tag:'fun',level:'入門',title:'看電影時，爆雷是否應該受到朋友制裁？'},
+    {category:'生活趣味',tag:'fun',level:'入門',title:'冷 pizza 能不能算是一種更好的早餐？'},
+    {category:'生活趣味',tag:'fun',level:'中等',title:'寵物可以睡在人類的床上嗎？'},
+    {category:'生活趣味',tag:'fun',level:'入門',title:'旅遊行程應該事先排滿，還是保留即興空間？'},
+    {category:'生活趣味',tag:'fun',level:'入門',title:'夏天喝熱飲是不是比喝冰飲更舒服？'}
+  ];
+  const OPPONENTS = [
+    {id:'professor',name:'學術教授',short:'教授',field:'知識與證據',color:'#c8d8ef',desc:'重視研究、資料與理論，要求每個主張都有可靠依據。',style:'冷靜、精準、學術感。偏好要求證據、釐清定義與檢查因果。',tactic:'以證據、研究品質及概念定義切入。'},
+    {id:'logic',name:'邏輯偵探',short:'偵探',field:'邏輯與推理',color:'#b8dfce',desc:'專門追蹤推論漏洞，最擅長找出前後不一致的地方。',style:'敏銳、條理清楚、擅長追問。',tactic:'找出隱含前提、因果跳躍與前後矛盾。'},
+    {id:'sharp',name:'犀利辯手',short:'辯手',field:'攻防與反例',color:'#f3c4a5',desc:'反應快速、攻防積極，會直接挑戰論點最薄弱的地方。',style:'直接、有壓迫感但保持尊重。',tactic:'使用反例、反問與快速交叉質疑。'},
+    {id:'jester',name:'幽默高手',short:'幽默',field:'生活與創意',color:'#eed0f0',desc:'擅長用生活案例與幽默比喻拆解嚴肅論點。',style:'活潑、風趣、適度吐槽，不人身攻擊。',tactic:'用生活化反例、比喻及輕鬆反問。'},
+    {id:'philosopher',name:'哲學家',short:'哲學',field:'價值與定義',color:'#f0d99e',desc:'從價值觀、定義與前提發問，讓你重新檢視問題。',style:'沉穩、深刻、常提出蘇格拉底式問題。',tactic:'追問概念定義、價值衝突與普遍原則。'},
+    {id:'allrounder',name:'全能辯手',short:'全能',field:'綜合攻防',color:'#b6d6e8',desc:'能切換不同辯論策略，適合想挑戰完整攻防的玩家。',style:'靈活、均衡、根據論點改變策略。',tactic:'綜合證據、反例、定義及反駁。'}
+  ];
+  const ARGUMENT_TYPES = [
+    {name:'數據／證據論證',re:/數據|統計|研究|調查|比例|百分比|資料|報告|實驗|證明|根據|顯示|指出|數字|科學家|專家/i,strategy:'證據查核',reply:'你提出了資料或證據，這是很好的起點。不過，我們還需要確認資料的來源、樣本是否具代表性，以及它是否真的能支持你的結論。'},
+    {name:'因果論證',re:/因為|所以|導致|造成|結果|原因|影響|使得|因此|只要.*就|如果.*就/i,strategy:'檢驗因果',reply:'你提出了原因與結果之間的連結，但兩件事同時出現，不一定代表前者就是後者的原因。還有沒有其他因素可能造成這個結果？'},
+    {name:'群體／多數論證',re:/大家|所有人|大部分|多數|普遍|每個人|很多人|沒有人|大家都/i,strategy:'代表性質疑',reply:'多數人的看法值得參考，但「很多人這樣想」不一定能直接證明主張正確。你有資料能說明這個群體有多大、如何取樣嗎？'},
+    {name:'個人經驗論證',re:/我曾經|我朋友|我家|我的經驗|我遇過|我認為.*因為我|親身|身邊的人/i,strategy:'個案代表性',reply:'這個經驗很值得納入討論。不過，個人經驗能說明一種可能性，是否足以代表整體情況？有沒有其他人的經驗或更廣泛的資料可以互相驗證？'},
+    {name:'道德／價值論證',re:/應該|不應該|公平|正義|道德|權利|自由|責任|尊重|善良|自私|合理|不合理/i,strategy:'價值衝突',reply:'你提出的是一個價值判斷。值得再追問的是：當這個價值和另一項同樣重要的價值衝突時，你會如何取捨？背後的原則能否一致地套用到其他情況？'},
+    {name:'類比論證',re:/就像|好比|如同|例如|譬如|相當於|類似|跟.*一樣/i,strategy:'類比差異',reply:'這個比喻讓想法更容易理解，但類比是否成立，取決於兩件事在關鍵條件上是否真的相似。你認為兩者最重要的共同點是什麼？'},
+    {name:'定義論證',re:/定義|意思是|所謂|本質上|應該算是|就是指|代表著/i,strategy:'概念釐清',reply:'我們可能需要先確認這個概念的範圍。如果定義稍微改變，結論還會成立嗎？你採用的定義是否也能一致地套用在其他案例？'},
+    {name:'權威論證',re:/專家|教授|權威|名人|官方|某某說|研究者認為|醫師表示/i,strategy:'權威適用性',reply:'專家的意見可以提供重要參考，但我們還要確認他的專業是否與這個議題直接相關，以及引用的觀點是否有其他研究支持。'}
+  ];
+
+  const state = {
+    view:'lobby', category:'全部', setupTopic:TOPICS[21].title, side:'正方', opponentId:'logic', difficulty:'normal', coach:true, strict:false,
+    topic:TOPICS[21].title, userSide:'正方', aiSide:'反方', mode:'free', round:0, messages:[], points:[], engine:null,
+    modelId:CPU_MODEL_ID, modelName:CPU_MODEL_NAME, loading:false, busy:false, worker:null, workerUrl:null, requestSeq:0, pendingRequests:new Map(), history:[], stats:{played:0,wins:0,streak:0}, lastResult:null
+  };
+
+  function loadSaved(){
+    try{const saved=JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}');if(saved.history)state.history=saved.history;if(saved.stats)state.stats={...state.stats,...saved.stats};}
+    catch(e){console.warn('讀取本機資料失敗',e)}
+  }
+  function persist(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify({history:state.history.slice(0,40),stats:state.stats}));}catch(e){console.warn('儲存本機資料失敗',e);toast('瀏覽器儲存空間不足，部分紀錄可能無法保存。')}}
+  function toast(msg){const el=$('toast');el.textContent=msg;el.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show'),2600)}
+  function showView(name){state.view=name;document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===`view-${name}`));document.querySelectorAll('.nav-item[data-nav]').forEach(b=>b.classList.toggle('active',b.dataset.nav===name));const labels={lobby:'遊戲大廳',setup:'比賽設定',arena:'辯論舞台',results:'賽後報告',history:'對戰紀錄'};$('breadcrumb-current').textContent=labels[name]||'Debate Arena';window.scrollTo({top:0,behavior:'smooth'});if(name==='history')renderHistory();}
+  function randomItems(items,count){const arr=[...items];for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]];}return arr.slice(0,Math.min(count,arr.length));}
+  function tagClass(tag){return tag==='tech'?'tech':tag==='soc'?'soc':tag==='science'?'science':tag==='philo'?'philo':'fun'}
+  function renderLobbyTopics(){const list=$('lobby-topic-list');list.innerHTML='';randomItems(TOPICS,5).forEach(t=>{const row=document.createElement('div');row.className='topic-row';row.innerHTML=`<span class="topic-tag ${tagClass(t.tag)}">${escapeHTML(t.category)}</span><span class="topic-name">${escapeHTML(t.title)}</span><span class="topic-level">${escapeHTML(t.level)}　›</span>`;row.addEventListener('click',()=>{state.setupTopic=t.title;openSetup('free');});list.appendChild(row);});}
+  function renderCategoryChips(){const wrap=$('setup-categories');wrap.innerHTML='';CATEGORIES.forEach(c=>{const b=document.createElement('button');b.className='chip'+(state.category===c?' active':'');b.textContent=c;b.addEventListener('click',()=>{state.category=c;renderCategoryChips();renderSetupTopics();});wrap.appendChild(b);});}
+  function renderSetupTopics(){const box=$('setup-topic-list');box.innerHTML='';let filtered=state.category==='全部'?TOPICS:TOPICS.filter(t=>t.category===state.category);randomItems(filtered,filtered.length).forEach(t=>{const b=document.createElement('button');b.className='topic-choice'+(state.setupTopic===t.title?' selected':'');b.textContent=t.title;b.addEventListener('click',()=>{state.setupTopic=t.title;renderSetupTopics();});box.appendChild(b);});if(!filtered.length)box.innerHTML='<div class="empty-state">此分類暫無題目。</div>';}
+  function renderOpponents(){const box=$('setup-opponents');box.innerHTML='';OPPONENTS.forEach(o=>{const b=document.createElement('button');b.className='opponent-card'+(state.opponentId===o.id?' active':'');b.innerHTML=`<div class="opponent-top"><div class="avatar" style="background:${o.color}">${escapeHTML(o.short.slice(0,1))}</div><div><div class="opponent-name">${escapeHTML(o.name)}</div><div class="opponent-sub">${escapeHTML(o.field)}</div></div></div><div class="opponent-desc">${escapeHTML(o.desc)}</div>`;b.addEventListener('click',()=>{state.opponentId=o.id;renderOpponents();});box.appendChild(b);});}
+  function openSetup(mode='free',opponentId=null){state.mode=mode;if(opponentId)state.opponentId=opponentId;renderCategoryChips();renderSetupTopics();renderOpponents();document.querySelectorAll('[data-side]').forEach(b=>b.classList.toggle('active',b.dataset.side===state.side));$('coach-toggle').checked=state.coach;$('strict-toggle').checked=state.strict;showView('setup');}
+  function selectedOpponent(){return OPPONENTS.find(o=>o.id===state.opponentId)||OPPONENTS[1];}
+  function appendMessage(role,text){state.messages.push({role,text,time:new Date().toISOString()});renderMessages();persistActiveDraft();}
+  function renderMessages(){
+    const log=$('chat-log');
+    log.innerHTML='';
+    state.messages.forEach(m=>{
+      const wrap=document.createElement('div');
+      wrap.className=`message ${m.role==='user'?'user':'ai'}`;
+      const opp=selectedOpponent();
+      const avatar=m.role==='user'?'你':opp.short.slice(0,1);
+      const name=m.role==='user'?'你':opp.name;
+      const time=new Date(m.time).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'});
+      wrap.innerHTML=`<div class="bubble-avatar">${escapeHTML(avatar)}</div><div class="bubble-wrap"><div class="bubble-name">${escapeHTML(name)}</div><div class="bubble">${escapeHTML(m.text)}</div><div class="bubble-time">${time}</div></div>`;
+      log.appendChild(wrap);
+    });
+    log.scrollTop=log.scrollHeight;
+    const turns=state.messages.filter(m=>m.role==='user').length;
+    const roundLabel=String(Math.max(1,turns)).padStart(2,'0');
+    $('round-counter').textContent=`ROUND ${roundLabel}`;
+    $('arena-round-side').textContent=roundLabel;
+    $('arena-meta').textContent=`${state.mode==='challenge'?'角色挑戰':'自由練習'} · ${state.userSide} · 第 ${Math.max(1,turns)} 回合`;
+  }
+  function addTyping(){const log=$('chat-log');const el=document.createElement('div');el.className='message ai';el.id='typing-indicator';el.innerHTML=`<div class="bubble-avatar">${escapeHTML(selectedOpponent().short.slice(0,1))}</div><div class="bubble-wrap"><div class="bubble-name">${escapeHTML(selectedOpponent().name)} 正在思考</div><div class="bubble"><div class="typing-dots"><i></i><i></i><i></i></div></div></div>`;log.appendChild(el);log.scrollTop=log.scrollHeight;}
+  function removeTyping(){$('typing-indicator')?.remove();}
+  function classifyArgument(text){for(const item of ARGUMENT_TYPES){if(item.re.test(text))return item;}return {name:'一般主張',strategy:'釐清主張',reply:'我理解你的方向了。不過，我想先確認這個主張最核心的理由是什麼，以及它在什麼條件下仍然成立？'};}
+  function extractQuote(text){const clean=text.replace(/[\n\r]+/g,' ').trim();return clean.length>42?clean.slice(0,42)+'……':clean;}
+  function fallbackReply(userText){
+    const type=classifyArgument(userText);const opp=selectedOpponent();const quote=extractQuote(userText);const prefix={professor:'從論證標準來看，',logic:'我先抓住你剛才的核心推論：',sharp:'這個說法還有一個需要面對的地方：',jester:'這個想法有趣，不過我們先別讓結論跑得比理由快：',philosopher:'我想先往前追問一層：',allrounder:'針對你剛才提出的內容，我會從另一個角度檢視：'}[opp.id];
+    let body=type.reply;
+    if(state.difficulty==='easy')body='我大致理解你的想法。'+body+' 你可以再補充一個具體例子，讓這個理由更完整。';
+    else if(state.difficulty==='hard')body+=' 如果把這個標準套用到相反情況，你的結論仍然一致嗎？請提出可以支持這個推論的具體理由。';
+    if(opp.id==='jester')body=body.replace('資料的來源','資料的出處').replace('個案','單一案例');
+    return `${prefix}你提到「${quote}」。${body}`;
+  }
+  function openingLine(){const opp=selectedOpponent();const opener={professor:'我會從證據與概念定義切入。請先提出你方最核心的主張，以及支持它的理由。',logic:'先別急著下結論。請說明你方最重要的前提，還有這些前提如何推導出你的立場。',sharp:'好，直接進入重點。請提出你方最有力的一個論點，我會從它最需要被檢驗的地方開始。',jester:'舞台準備好了！請端出你的招牌論點，放心，我反駁的是想法，不是你的披薩口味。',philosopher:'在討論對錯之前，我想先知道：你認為這個議題最重要的價值是什麼？請從你的立場開始。',allrounder:'我們來一場完整的攻防。請先提出核心主張與主要理由，我會根據你的論證選擇反駁方向。'};return `${opener[opp.id]}\n\n本場辯題：${state.topic}\n你是${state.userSide}，我方是${state.aiSide}。`}
+  function buildSystemPrompt(kind='rebuttal'){
+    const o=selectedOpponent();const diff={easy:'新手：語氣友善、問題清楚，一次聚焦一個重點。',normal:'標準：適度追問、提出反例，保持有來有往。',hard:'高手：深入檢查前提、證據與一致性，但仍須公平且尊重。'}[state.difficulty];
+    const strict=state.strict?'嚴謹模式已開啟：優先釐清名詞定義、證據來源、適用範圍與推論限制。':'可以兼顧知識性與趣味性，必要時使用生活化例子。';
+    const memory=state.points.slice(-10).map(p=>`${p.speaker==='user'?'玩家':'對手'}（${p.type}）：${p.text.slice(0,110)}`).join('\n');
+    return `你是 Debate Arena 的 AI 辯手「${o.name}」。角色風格：${o.style}。擅長策略：${o.tactic}\n辯題：${state.topic}\n玩家立場：${state.userSide}。你的立場：${state.aiSide}。\n難度：${diff}\n${strict}\n\n結構化攻防紀錄：\n${memory||'目前尚無歷史論點。'}\n\n任務：你正在進行多回合辯論。必須回應玩家最新一則發言的實際內容，結合之前的對話，選擇最切題的反擊策略。不要只重複你的立場。若玩家提出合理觀點，可以承認其合理部分，再指出仍未解決的問題。不可曲解對方、捏造統計或假裝查證過資料。若缺乏外部資料，明確使用「目前對話尚未提供證據」等說法。\n回答規則：使用自然的繁體中文；約 80 至 160 字；先回應玩家的一個核心論點，再提出反駁或補充，最後提出一個清楚而有深度的追問。每回合避免重複相同句型。可有少量幽默，但不可人身攻擊。只輸出辯論發言，不要輸出 JSON 或思考過程。`;
+  }
+  function recentChatForModel(){
+    return state.messages.slice(-6).map(m=>({role:m.role==='user'?'user':'assistant',content:m.text.slice(0,360)}));
+  }
+  function createCpuWorker(){
+    if(state.worker)return state.worker;
+    // Worker source is embedded so the project remains a single index.html file.
+    // The Worker keeps CPU-heavy WASM inference off the UI thread.
+    const workerSource = `
+      let generator = null;
+      self.addEventListener('message', async (event) => {
+        const { id, type, payload } = event.data || {};
+        try {
+          if (type === 'load') {
+            if (generator) {
+              self.postMessage({ id, type: 'loaded', modelId: payload.modelId });
+              return;
+            }
+            const { pipeline, env } = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1');
+            // Single-threaded WASM is deliberately selected for compatibility with
+            // static hosting that does not provide COOP/COEP headers.
+            try { env.backends.onnx.wasm.numThreads = 1; } catch (_) {}
+            generator = await pipeline('text-generation', payload.modelId, {
+              device: 'wasm',
+              dtype: 'q4',
+              progress_callback: (info) => self.postMessage({ type: 'progress', info })
+            });
+            self.postMessage({ id, type: 'loaded', modelId: payload.modelId });
+          } else if (type === 'generate') {
+            if (!generator) throw new Error('CPU 模型尚未載入');
+            const result = await generator(payload.messages, {
+              max_new_tokens: payload.max_new_tokens || 160,
+              do_sample: true,
+              temperature: payload.temperature ?? 0.65,
+              top_p: 0.88,
+              repetition_penalty: 1.12
+            });
+            const generated = result && result[0] ? result[0].generated_text : null;
+            let content = '';
+            if (Array.isArray(generated)) {
+              const assistantMessage = [...generated].reverse().find((m) => m && m.role === 'assistant');
+              content = assistantMessage && assistantMessage.content ? assistantMessage.content : '';
+            } else if (typeof generated === 'string') {
+              content = generated;
+            } else if (generated && typeof generated === 'object') {
+              content = generated.content || generated.text || '';
+            }
+            self.postMessage({ id, type: 'generated', content: String(content || '').trim() });
+          }
+        } catch (error) {
+          self.postMessage({ id, type: 'error', error: error && error.message ? error.message : String(error) });
+        }
+      });
+    `;
+    const blob = new Blob([workerSource], {type:'text/javascript'});
+    const url = URL.createObjectURL(blob);
+    const worker = new Worker(url, {type:'module'});
+    worker.onmessage = (event) => {
+      const data = event.data || {};
+      if (data.type === 'progress') { updateCpuLoadProgress(data.info || {}); return; }
+      const pending = state.pendingRequests.get(data.id);
+      if (!pending) return;
+      state.pendingRequests.delete(data.id);
+      if (data.type === 'error') pending.reject(new Error(data.error || '本地模型發生錯誤'));
+      else pending.resolve(data);
+    };
+    worker.onerror = (event) => {
+      const error = new Error(event.message || 'CPU AI Worker 發生錯誤');
+      for (const [, pending] of state.pendingRequests) pending.reject(error);
+      state.pendingRequests.clear();
+    };
+    state.worker = worker;
+    state.workerUrl = url;
+    return worker;
+  }
+  function cpuWorkerRequest(type,payload={}){
+    const worker=createCpuWorker();
+    const id=++state.requestSeq;
+    return new Promise((resolve,reject)=>{
+      state.pendingRequests.set(id,{resolve,reject});
+      worker.postMessage({id,type,payload});
+    });
+  }
+  function updateCpuLoadProgress(info){
+    const bar=$('load-progress');const txt=$('load-progress-text');
+    let pct=0;let label='正在下載並載入 CPU 模型…';
+    if(info.status==='progress_total'){
+      pct=Math.max(1,Math.min(99,Math.round(info.progress||0)));
+      label=`模型下載與載入中 ${pct}%`;
+    }else if(info.status==='progress'){
+      pct=Math.max(2,Math.min(96,Math.round(info.progress||0)));
+      label=`正在下載 ${info.file||'模型檔案'}：${pct}%`;
+    }else if(info.status==='ready'){
+      pct=98;label='模型檔案已載入，正在初始化 CPU 推論…';
+    }else if(info.status==='initiate'||info.status==='download'){
+      label=`準備下載 ${info.file||'模型檔案'}…`;
+    }
+    if(bar)bar.style.width=`${pct}%`;
+    if(txt)txt.textContent=label;
+    setModelStatus('loading',pct?`CPU AI 載入 ${pct}%`:'CPU AI 載入中…');
+  }
+  async function localGenerate(messages,options={}){
+    if(!state.engine)throw new Error('CPU 本地模型尚未載入');
+    const result=await state.engine.chat.completions.create({messages,temperature:options.temperature??0.65,max_tokens:options.max_tokens??160});
+    return result.choices?.[0]?.message?.content?.trim()||'';
+  }
+  async function sendMessage(){
+    if(state.busy)return;const input=$('user-input');const text=input.value.trim();if(!text){toast('先輸入你的論點再送出喔。');return;}if(!state.topic){toast('請先選擇辯題。');return;}
+    input.value='';state.busy=true;$('send-message').disabled=true;appendMessage('user',text);state.points.push({speaker:'user',text,type:classifyArgument(text).name});addTyping();
+    try{
+      let reply='';if(state.engine){const messages=[{role:'system',content:buildSystemPrompt('rebuttal')},...recentChatForModel()];reply=await localGenerate(messages,{temperature:state.difficulty==='hard'?.82:.72,max_tokens:210});}
+      if(!reply)reply=fallbackReply(text);appendMessage('ai',reply);state.points.push({speaker:'ai',text:reply,type:classifyArgument(reply).name});
+    }catch(err){console.error(err);appendMessage('ai',fallbackReply(text));toast('本地 AI 暫時無法回應，已切換簡易規則模式。');}
+    finally{removeTyping();state.busy=false;$('send-message').disabled=false;$('user-input').focus();updateArenaModelBadge();persistActiveDraft();}
+  }
+  function persistActiveDraft(){try{sessionStorage.setItem('debateArena.activeDraft',JSON.stringify({topic:state.topic,side:state.userSide,opponentId:state.opponentId,messages:state.messages}));}catch(e){}}
+  function beginMatch(){
+    const topic=(state.setupTopic||'').trim();if(topic.length<4){toast('請先選擇或輸入一個完整的辯題。');return;}
+    state.topic=topic;state.userSide=state.side;state.aiSide=state.side==='正方'?'反方':'正方';state.difficulty=$('difficulty').value;state.coach=$('coach-toggle').checked;state.strict=$('strict-toggle').checked;state.round=0;state.messages=[];state.points=[];state.busy=false;
+    const opp=selectedOpponent();$('arena-topic').textContent=state.topic;$('arena-opponent-name').textContent=opp.name;$('arena-opponent-desc').textContent=opp.desc;$('arena-avatar').textContent=opp.short.slice(0,1);$('arena-avatar').style.background=opp.color;$('arena-difficulty').textContent={easy:'新手難度',normal:'標準難度',hard:'高手難度'}[state.difficulty];$('arena-user-side').textContent=state.userSide;$('arena-ai-side').textContent=state.aiSide;$('user-input').value='';$('coach-button').disabled=!state.coach;$('coach-button-side').disabled=!state.coach;
+    showView('arena');renderMessages();appendMessage('ai',openingLine());updateArenaModelBadge();$('arena-model-warning').style.display=state.engine?'none':'block';
+  }
+  function updateArenaModelBadge(){const ready=!!state.engine;$('arena-engine-badge').classList.toggle('ready',ready);$('arena-engine-badge').innerHTML=`<span class="status-dot"></span><span>${ready?'CPU 本地 AI':'簡易規則模式'}</span>`;$('arena-model-warning').style.display=ready?'none':'block';}
+  function openModal(title,content,actions=[]){$('modal-title').textContent=title;$('modal-content').innerHTML=content;$('modal-actions').innerHTML='';actions.forEach(a=>{const b=document.createElement('button');b.className=a.class||'btn btn-secondary btn-small';b.textContent=a.label;b.addEventListener('click',a.onClick);$('modal-actions').appendChild(b);});$('modal-backdrop').classList.add('open');}
+  function closeModal(){$('modal-backdrop').classList.remove('open')}
+  function openSettings(){
+    const content=`<p><strong>本專案固定使用 CPU 本地 AI。</strong>透過 Transformers.js 與 WebAssembly 在瀏覽器內執行模型，不會呼叫 OpenAI、Gemini 或其他雲端推論 API，也不需要獨立 GPU。</p>
+      <div class="setting-row" style="margin:14px 0"><div><label>使用模型</label><small>${CPU_MODEL_NAME}</small></div><span class="level-badge">CPU / WASM / Q4</span></div>
+      <div class="tip-card"><strong>運作方式</strong><br>模型：${CPU_MODEL_ID}<br>推論裝置：WebAssembly CPU（固定單執行緒）<br>量化：4-bit（q4）<br>模型首次載入需要網路下載；下載後會由瀏覽器快取。CPU 生成速度依處理器效能而異，可能需要等待。</div>
+      <p>建議使用最新版桌面 Chrome 或 Edge，並保持網路連線完成第一次下載。瀏覽器會在背景 Worker 中執行推論，盡量避免畫面因 CPU 運算而卡住。</p>
+      <div id="model-progress-area" style="display:none"><div class="progress-wrap"><div class="progress-bar" id="model-progress-bar"></div></div><div class="progress-text" id="model-progress-text">準備載入…</div></div>
+      <p style="font-size:10px;color:#8fa0b7;margin-top:13px">辯論文字只傳給同一頁面中的本地 Worker 處理，不會上傳至雲端 AI。下載模型與程式函式庫時仍需要連線至公開 CDN／模型來源。</p>`;
+    openModal('CPU 本地 AI 設定',content,[{label:state.engine?'CPU AI 已啟用':'載入 CPU 本地 AI',class:'btn btn-primary btn-small',onClick:()=>{closeModal();loadLocalModel();}},{label:'關閉',class:'btn btn-ghost btn-small',onClick:closeModal}]);
+  }
+  async function loadLocalModel(){
+    if(state.loading)return;
+    if(state.engine){toast('CPU 本地 AI 已經載入，可以開始使用。');return;}
+    state.loading=true;setModelStatus('loading','正在初始化 CPU AI…');toast('開始載入 CPU 本地 AI，第一次需要下載模型。');
+    const startContent=`<p>正在準備 CPU 本地語言模型。第一次載入需要下載模型與 WebAssembly 執行元件，請保持網路連線。模型載入後，對話推論會在你的 CPU 上執行。</p><div class="progress-wrap"><div class="progress-bar" id="load-progress" style="width:2%"></div></div><div class="progress-text" id="load-progress-text">正在建立 CPU Worker…</div><div class="tip-card">這個模式不需要獨立 GPU，但 CPU 推論速度通常比 GPU 慢。若電腦資源不足或模型載入失敗，仍可使用簡易規則模式。</div>`;
+    openModal('正在啟用 CPU 本地 AI',startContent,[{label:'關閉視窗（載入仍會繼續）',class:'btn btn-ghost btn-small',onClick:closeModal}]);
+    try{
+      await cpuWorkerRequest('load',{modelId:CPU_MODEL_ID});
+      state.engine={chat:{completions:{create:async({messages,temperature,max_tokens})=>{
+        const output=await cpuWorkerRequest('generate',{messages,temperature,max_new_tokens:max_tokens});
+        return {choices:[{message:{content:output.content||''}}]};
+      }}}};
+      setModelStatus('ready','CPU 本地 AI 已就緒');updateArenaModelBadge();closeModal();toast('CPU 本地 AI 已載入！現在可以進行動態多輪辯論。');
+    }catch(err){
+      console.error(err);state.engine=null;setModelStatus('','簡易規則模式待命');closeModal();
+      openModal('CPU 本地 AI 無法載入',`<p>${escapeHTML(err.message||'發生未知錯誤。')}</p><div class="tip-card"><strong>你仍然可以繼續使用</strong><br>簡易規則模式不需要模型或 API Key。請確認網路連線、瀏覽器版本及可用記憶體，然後重新嘗試載入模型。</div><p style="font-size:10px;color:#91a1b6">此版本使用 Transformers.js 3.8.1、Qwen2.5 0.5B Instruct q4 模型及 WebAssembly CPU 推論。</p>`,[{label:'知道了',class:'btn btn-primary btn-small',onClick:closeModal}]);
+    }finally{state.loading=false;}
+  }
+  function setModelStatus(type,text){const el=$('model-status');el.classList.remove('ready','loading');if(type)el.classList.add(type);$('model-status-text').textContent=text;}
+  function openCoach(){
+    if(!state.coach){toast('本場比賽沒有開啟 AI 教練。');return;}if(state.busy){toast('請等對手完成發言後再請教教練。');return;}
+    const lastAi=[...state.messages].reverse().find(m=>m.role==='ai')?.text||'對手尚未發言';const lastUser=[...state.messages].reverse().find(m=>m.role==='user')?.text||'你還沒有提出論點';
+    openModal('辯小鴞教練室','<p>教練正在根據目前的辯論內容整理建議……</p><div class="coach-response" id="coach-result">正在思考…</div>',[{label:'關閉',class:'btn btn-ghost btn-small',onClick:closeModal}]);
+    (async()=>{let advice='';try{if(state.engine){const prompt=`你是辯論教練。辯題：${state.topic}。玩家立場：${state.userSide}。最近對手發言：${lastAi}。玩家最近發言：${lastUser}。請用繁體中文提供三項簡短建議：①對手論點重點；②可思考的反駁方向；③一個可補充的證據或定義。不要替玩家寫完整辯論稿，不要捏造資料。約 100 字。`;advice=await localGenerate([{role:'system',content:'你是友善、精準的辯論教練。只給可操作的思考提示。'},{role:'user',content:prompt}],{max_tokens:190,temperature:.55});}}
+      catch(e){console.warn(e)}
+      if(!advice){const type=classifyArgument(lastAi);advice=`對手目前的重點：${extractQuote(lastAi)}\n\n可以思考的方向：${type.reply}\n\n練習建議：先用一句話重述對手主張，再提出一個理由或例子回應。避免只說「我不同意」，要說明不同意的原因。`}
+      const target=$('coach-result');if(target)target.textContent=advice;
+    })();
+  }
+  function clamp(n,min=0,max=100){return Math.max(min,Math.min(max,n));}
+  function metricHeuristic(messages){const text=messages.map(m=>m.text).join(' ');const avg=messages.length?text.length/messages.length:0;const evidence=(text.match(/研究|統計|資料|數據|調查|報告|案例|例如|來源|證據|百分比|％|%|\d+/g)||[]).length;const reasoning=(text.match(/因為|因此|所以|然而|但是|不過|如果|即使|換言之|首先|其次|反而|相較/g)||[]).length;const rebuttal=(text.match(/你提到|你的論點|回應|反駁|質疑|這個說法|對方/g)||[]).length;const sentences=(text.match(/[。！？!?；;]/g)||[]).length;const logic=clamp(42+Math.min(24,reasoning*3)+Math.min(18,avg/12));const proof=clamp(35+Math.min(52,evidence*7));const rebut=clamp(38+Math.min(48,rebuttal*9)+Math.min(10,messages.length*2));const clarity=clamp(45+Math.min(24,sentences*3)+Math.max(-12,12-Math.abs(avg-65)/4));const response=clamp(42+Math.min(35,messages.length*5)+Math.min(18,rebuttal*5));return {logic:Math.round(logic),evidence:Math.round(proof),rebuttal:Math.round(rebut),clarity:Math.round(clarity),response:Math.round(response)};}
+  function totalScore(s){return Math.round(s.logic*.25+s.evidence*.25+s.rebuttal*.25+s.clarity*.15+s.response*.10);}
+  function sideMessages(role){return state.messages.filter(m=>m.role===role);}
+  function fallbackJudge(){const u=metricHeuristic(sideMessages('user'));const a=metricHeuristic(sideMessages('ai'));const us=totalScore(u),as=totalScore(a);return {user:u,ai:a,userTotal:us,aiTotal:as,winner:us===as?'平手':us>as?'user':'ai',summary:'本場以規則式指標估算雙方的論證完整度、證據線索、反駁表現與表達清晰度。這是練習用的初步回饋，並非完整語意裁判；建議參考下方各項指標，不要只看總分。',highlight:state.messages.filter(m=>m.role==='user').at(-1)?.text||'本場尚未留下足夠的玩家發言。',improvement:'可以進一步補充可查證的資料來源，並在回應對手時明確指出自己正在反駁哪一個前提。',mode:'規則式估分'};}
+  function parseJudge(text){const match=text.match(/\{[\s\S]*\}/);if(!match)return null;try{return JSON.parse(match[0]);}catch(e){return null;}}
+  async function aiJudge(){
+    const transcript=state.messages.slice(-18).map(m=>`${m.role==='user'?'A':'B'}：${m.text.slice(0,420)}`).join('\n');
+    const prompt=`你是中立辯論裁判。請只評估發言品質，不判斷你個人是否認同議題立場。選手 A 與 B 的身分已匿名，請使用相同標準。辯題：${state.topic}\n完整逐字稿：\n${transcript}\n\n請以 JSON 回傳，不要 Markdown，格式：{"A":{"logic":0,"evidence":0,"rebuttal":0,"clarity":0,"response":0,"total":0},"B":{"logic":0,"evidence":0,"rebuttal":0,"clarity":0,"response":0,"total":0},"winner":"A或B或平手","summary":"總評","highlight":"最精彩攻防","weakness":"主要不足","tips":"具體改善建議"}。五項分數各 0-100，total 按 25%、25%、25%、15%、10% 加權。不能因發言長就加分；沒有資料來源就不要視為已證實。若內容不足，請降低信心並明確說明。`; 
+    const raw=await localGenerate([{role:'system',content:'你是公平、嚴謹且重視證據的辯論裁判。輸出有效 JSON。'},{role:'user',content:prompt}],{temperature:.2,max_tokens:600});const parsed=parseJudge(raw);if(!parsed||!parsed.A||!parsed.B)return null;
+    const normalize=(s)=>({logic:clamp(Number(s.logic)||0),evidence:clamp(Number(s.evidence)||0),rebuttal:clamp(Number(s.rebuttal)||0),clarity:clamp(Number(s.clarity)||0),response:clamp(Number(s.response)||0)});
+    const A=normalize(parsed.A),B=normalize(parsed.B);const userIsA=true;return {user:A,ai:B,userTotal:totalScore(A),aiTotal:totalScore(B),winner:parsed.winner==='A'?'user':parsed.winner==='B'?'ai':'draw',summary:String(parsed.summary||'裁判已完成評分。'),highlight:String(parsed.highlight||'本場沒有明確的精彩攻防摘要。'),improvement:String(parsed.weakness||parsed.tips||'建議補充具體證據。'),mode:'本地 AI 裁判'};
+  }
+  async function endMatch(){
+    if(state.busy){toast('請等目前的 AI 回應完成後再結束比賽。');return;}if(!state.messages.some(m=>m.role==='user')){toast('至少提出一個論點，再請裁判評分吧。');return;}
+    state.busy=true;openModal('裁判正在審理','<p>正在整理雙方的論點、反駁與回應品質。請稍候。</p><div class="progress-wrap"><div class="progress-bar" style="width:72%"></div></div><div class="progress-text">評估邏輯、證據、反駁、表達與臨場反應…</div>',[]);
+    let result=null;try{if(state.engine)result=await aiJudge();}catch(e){console.warn('AI 裁判失敗',e)}if(!result)result=fallbackJudge();
+    const userWon=result.winner==='user';const draw=result.winner==='draw'||result.winner==='平手';state.stats.played++;if(userWon){state.stats.wins++;state.stats.streak++;}else if(!draw){state.stats.streak=0;}
+    const record={topic:state.topic,side:state.userSide,opponent:selectedOpponent().name,result:draw?'平手':userWon?'勝利':'再接再厲',score:result.userTotal,date:new Date().toISOString(),mode:result.mode};state.history.unshift(record);state.history=state.history.slice(0,40);state.lastResult=result;persist();closeModal();renderResults(result);showView('results');updateStats();state.busy=false;
+  }
+  function renderResults(r){const draw=r.winner==='draw'||r.winner==='平手';const won=r.winner==='user';$('result-title').textContent=draw?'勢均力敵！':won?'漂亮的一勝！':'這場先記下經驗';$('result-subtitle').textContent=draw?'雙方表現接近，下一場再來突破。':won?'你的論證表現獲得較高評價，保持這份思辨力！':'輸贏不是終點，找到論證可以更好的地方才是收穫。';$('result-medal').textContent=draw?'＝':won?'★':'↗';$('user-total-score').innerHTML=`${r.userTotal}<small> / 100</small>`;$('ai-total-score').innerHTML=`${r.aiTotal}<small> / 100</small>`;$('user-total-bar').style.width=`${r.userTotal}%`;$('ai-total-bar').style.width=`${r.aiTotal}%`;$('user-score-caption').textContent=`你（${state.userSide}）`;$('ai-score-caption').textContent=`${selectedOpponent().name}（${state.aiSide}）`;$('result-kicker').textContent=r.mode.toUpperCase();$('judge-mode-note').textContent=`評分模式：${r.mode}。此結果僅供練習參考，AI 評分可能有誤差，不等同正式辯論賽裁判。`;
+    const metrics=[['邏輯性','logic'],['證據力','evidence'],['反駁能力','rebuttal'],['表達能力','clarity'],['臨場反應','response']];$('score-metrics').innerHTML=metrics.map(([label,key])=>`<div style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;font-size:10px;color:#aebacd;margin-bottom:6px"><span>${label}</span><strong style="color:#f2dda9">你 ${r.user[key]}　·　AI ${r.ai[key]}</strong></div><div class="metric-row" style="grid-template-columns:1fr 28px"><div class="bar"><span style="width:${r.user[key]}%"></span></div><b>${r.user[key]}</b></div><div class="metric-row" style="grid-template-columns:1fr 28px;margin-top:5px"><div class="bar"><span style="width:${r.ai[key]}%;background:#8eabc8"></span></div><b>${r.ai[key]}</b></div></div>`).join('');$('judge-summary').textContent=r.summary;$('judge-highlight').textContent=r.highlight;$('judge-improvement').textContent=r.improvement;}
+  function updateStats(){$('stat-played').textContent=state.stats.played;$('stat-wins').textContent=state.stats.wins;$('stat-winrate').textContent=state.stats.played?`${Math.round(state.stats.wins/state.stats.played*100)}%`:'—';$('stat-streak').textContent=state.stats.streak;}
+  function renderHistory(){const box=$('history-list');box.innerHTML='';if(!state.history.length){box.innerHTML='<div class="empty-state">還沒有比賽紀錄。去大廳開啟第一場辯論吧！</div>';return;}state.history.forEach(h=>{const row=document.createElement('div');row.className='history-item';const cls=h.result==='勝利'?'win':h.result==='平手'?'draw':'loss';row.innerHTML=`<div><strong>${escapeHTML(h.topic)}</strong><small>${new Date(h.date).toLocaleString('zh-TW')} · ${escapeHTML(h.side)} · 對手：${escapeHTML(h.opponent)} · ${escapeHTML(h.mode)}</small></div><div style="text-align:right"><div class="history-result ${cls}">${escapeHTML(h.result)}</div><small>${h.score} 分</small></div>`;box.appendChild(row);});}
+  function escapeHTML(str){return String(str).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+  function openSearch(){const query=encodeURIComponent('近期熱門公共議題 新聞 科技 教育 環境');window.open(`https://www.google.com/search?q=${query}`,'_blank','noopener');openModal('從網路找辯題','<p>已開啟搜尋頁面。由於這個網站不使用搜尋 API，也沒有後端，瀏覽器無法保證自動讀取搜尋引擎結果。</p><p>你可以挑選一則感興趣的新聞或文章，複製標題與摘要，再貼到下方。若已載入本地 AI，系統可以根據你貼上的內容整理出辯題；否則可將標題直接作為自訂辯題。</p><textarea id="source-paste" class="field" rows="5" placeholder="貼上新聞標題、文章摘要或你想討論的議題……"></textarea>',[{label:'用這段內容整理辯題',class:'btn btn-primary btn-small',onClick:()=>{const text=$('source-paste')?.value.trim();if(!text){toast('請先貼上文章標題或摘要。');return;}closeModal();processSource(text);}},{label:'稍後再說',class:'btn btn-ghost btn-small',onClick:closeModal}]);}
+  async function processSource(text){let suggested='';if(state.engine){toast('本地 AI 正在整理議題…');try{suggested=await localGenerate([{role:'system',content:'你是辯題編輯。只使用使用者提供的文章內容，不要補造事實。請提出一個有明確正反方、可辯論的繁體中文辯題，僅輸出辯題句子。'},{role:'user',content:`根據以下材料整理辯題：${text.slice(0,2500)}`}],{max_tokens:90,temperature:.5});}catch(e){console.warn(e)}}if(!suggested){suggested=text.split(/[。！？\n]/)[0].slice(0,85);if(suggested.length<8)suggested=`針對「${suggested}」相關議題，政府或社會應不應該採取更積極的措施？`;}state.setupTopic=suggested.replace(/^辯題[:：]?\s*/,'').replace(/^「|」$/g,'').trim();openSetup('free');toast('已將內容帶入自訂辯題欄位，請確認措辭。');$('custom-topic').value=state.setupTopic;}
+  function openGuide(){openModal('遊戲說明',`<p><strong>1. 選題：</strong>從題庫挑選，或輸入自己的辯題。你也可以開啟網路搜尋，再貼上文章摘要。</p><p><strong>2. 設定：</strong>選擇正反方、對手角色與難度。</p><p><strong>3. 辯論：</strong>以文字進行多回合攻防。AI 會依照你的論點嘗試回應；開啟本地 AI 後，回覆會由瀏覽器模型生成。</p><p><strong>4. 裁判：</strong>結束比賽後，系統會比較邏輯性、證據力、反駁、表達及臨場反應。</p><div class="tip-card"><strong>兩種運作模式</strong><br>CPU 本地 AI：使用 Transformers.js／WebAssembly 在 CPU 執行，不需要 GPU 或 API Key；首次使用需下載模型。<br>簡易規則：無需模型，依關鍵字與規則提供有限反擊；評分屬於啟發式估算。</div><p style="font-size:10px;color:#91a1b6">注意：本地模型不會自動知道最新新聞，也不等同專業裁判。涉及事實的論點應自行查證來源。</p>`,[{label:'了解',class:'btn btn-primary btn-small',onClick:closeModal}]);}
+
+  document.querySelectorAll('[data-nav]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.nav==='setup')openSetup('free');else showView(b.dataset.nav);}));
+  document.querySelectorAll('[data-action="open-settings"]').forEach(b=>b.addEventListener('click',openSettings));
+  document.querySelectorAll('[data-action="open-guide"]').forEach(b=>b.addEventListener('click',openGuide));
+  $('hero-free').addEventListener('click',()=>openSetup('free'));$('hero-challenge').addEventListener('click',()=>openSetup('challenge'));
+  $('mode-free').addEventListener('click',()=>openSetup('free'));$('mode-challenge').addEventListener('click',()=>openSetup('challenge'));
+  ['mode-free','mode-challenge'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openSetup(id==='mode-free'?'free':'challenge');}}));
+  $('refresh-topics').addEventListener('click',renderLobbyTopics);$('open-topic-setup').addEventListener('click',()=>openSetup('free'));$('search-inspiration').addEventListener('click',openSearch);$('setup-search').addEventListener('click',openSearch);$('setup-paste-source').addEventListener('click',openSearch);
+  $('use-custom-topic').addEventListener('click',()=>{const v=$('custom-topic').value.trim();if(v.length<4){toast('辯題至少需要四個字。');return;}state.setupTopic=v;renderSetupTopics();toast('已選用你的自訂辯題。');});
+  document.querySelectorAll('[data-side]').forEach(b=>b.addEventListener('click',()=>{state.side=b.dataset.side;document.querySelectorAll('[data-side]').forEach(x=>x.classList.toggle('active',x===b));}));
+  $('start-match').addEventListener('click',beginMatch);$('send-message').addEventListener('click',sendMessage);$('user-input').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage();}});$('end-match').addEventListener('click',endMatch);$('coach-button').addEventListener('click',openCoach);$('coach-button-side').addEventListener('click',openCoach);
+  $('top-load-model').addEventListener('click',()=>state.engine?toast('CPU 本地 AI 已經載入，可以開始使用。'):openSettings());$('close-modal').addEventListener('click',closeModal);$('modal-backdrop').addEventListener('click',e=>{if(e.target===$('modal-backdrop'))closeModal();});document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
+  $('clear-history').addEventListener('click',()=>{if(!confirm('確定要清除所有本機對戰紀錄嗎？'))return;state.history=[];state.stats={played:0,wins:0,streak:0};persist();renderHistory();updateStats();toast('已清除本機紀錄。');});
+  $('review-again').addEventListener('click',()=>{showView('arena');toast('本場對話仍保留在畫面中。');});$('play-again').addEventListener('click',()=>openSetup('free',state.opponentId));
+
+  loadSaved();renderLobbyTopics();renderCategoryChips();renderSetupTopics();renderOpponents();updateStats();renderHistory();
+  setModelStatus('','CPU AI 尚未載入');
+</script>
+</body>
+</html>
